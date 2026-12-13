@@ -40,7 +40,7 @@ A secure, modular contact management system with:
 
 ## 🔗 iCloud Sync
 
-The only external sync target is Apple iCloud. Because iCloud's CardDAV endpoint does not send CORS headers, requests go through a small Cloudflare Worker (`cloudflare-worker/`) that only forwards to `contacts.icloud.com` / `caldav.icloud.com`, checks the request origin, and forwards conditional (ETag) headers so edits are never silently overwritten.
+Currently, the only external sync target is Apple iCloud (generic CardDAV servers are on the roadmap). Because iCloud's CardDAV endpoint does not send CORS headers, requests go through a small Cloudflare Worker (`cloudflare-worker/`) that only forwards to `contacts.icloud.com` / `caldav.icloud.com`, checks the request origin, and forwards conditional (ETag) headers so edits are never silently overwritten.
 
 ```
 ┌─────────────────────┐   HTTPS    ┌─────────────────────┐  CardDAV  ┌──────────────────┐

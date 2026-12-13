@@ -1024,4 +1024,15 @@
             line-height: 1.3 !important;
         }
     }
+
+    /* FEATURE_FLAGS.enableUserVerification = false: ContactUIController adds
+       body.verification-disabled and this hides every verification
+       affordance (share-modal "Get My Code" + "Verify recipient first" step
+       and the .verify-only onboarding/help sentences in index.html).
+       Remove the class (flag back to true) and the UI reappears. */
+    body.verification-disabled #get-verification-btn,
+    body.verification-disabled .share-verify-details,
+    body.verification-disabled .verify-only {
+        display: none !important;
+    }
 }

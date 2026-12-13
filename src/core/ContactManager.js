@@ -36,6 +36,7 @@
  * ═══════════════════════════════════════════════════════════════════════════
  */
 import { ContactIdentifier } from '../utils/ContactIdentifier.js';
+import { FEATURE_FLAGS } from '../config/app.config.js';
 
 export class ContactManager {
     constructor(eventBus, database, vCardStandard, validator) {
@@ -2872,8 +2873,10 @@ export class ContactManager {
                                 databaseName: sharedDbName,
                                 username: username.trim(),
                                 readOnly: true,
-                                resharingAllowed: false
-                                // requireVerified defaults to true for security ✅
+                                resharingAllowed: false,
+                                // requireVerified follows the enableUserVerification feature flag
+                                // (Userbase defaults to true — recipients must verify you first).
+                                requireVerified: FEATURE_FLAGS.enableUserVerification
                             }, 'shareContact:verify-access');
                             console.log('✅ User access verified/granted');
                         } catch (shareError) {
@@ -2934,8 +2937,10 @@ export class ContactManager {
                                 databaseName: sharedDbName,
                                 username: username.trim(),
                                 readOnly: true,
-                                resharingAllowed: false
-                                // requireVerified defaults to true for security ✅
+                                resharingAllowed: false,
+                                // requireVerified follows the enableUserVerification feature flag
+                                // (Userbase defaults to true — recipients must verify you first).
+                                requireVerified: FEATURE_FLAGS.enableUserVerification
                             }, 'shareContact:grant-access');
                             console.log('✅ Database access granted to user:', username);
                         } catch (shareError) {

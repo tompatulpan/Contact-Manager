@@ -3,6 +3,8 @@
  * Implements granular contact sharing with separate databases per recipient
  * Optimized for bulk operations with parallel processing and smart batching
  */
+import { FEATURE_FLAGS } from '../config/app.config.js';
+
 export class IndividualSharingStrategy {
     constructor(database) {
         this.database = database;
@@ -136,8 +138,13 @@ export class IndividualSharingStrategy {
                 databaseName: sharedDbName,
                 username: username.trim(),
                 readOnly: true,
-                resharingAllowed: false
-                // requireVerified defaults to true for security ✅
+                resharingAllowed: false,
+                // requireVerified follows the enableUserVerification feature flag.
+                // Userbase defaults to true (recipients must verify you first);
+                // when verification is disabled we pass false so sharing works
+                // without the handshake. Set enableUserVerification: true in
+                // FEATURE_FLAGS to restore the enforced verification.
+                requireVerified: FEATURE_FLAGS.enableUserVerification
             }, 'shareContactIndividually');
 
             const duration = Date.now() - startTime;

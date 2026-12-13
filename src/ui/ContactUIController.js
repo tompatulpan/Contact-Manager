@@ -8,8 +8,19 @@ import { ContactUIHelpers } from './ContactUIHelpers.js';
 import { ContactRenderer } from './ContactRenderer.js';
 import { MultiFieldManager } from './MultiFieldManager.js';
 import { BulkOperations } from './BulkOperations.js';
-import { USERBASE_CONFIG, AUTH_CONFIG, PERFORMANCE_CONFIG } from '../config/app.config.js';
+import { USERBASE_CONFIG, AUTH_CONFIG, PERFORMANCE_CONFIG, FEATURE_FLAGS } from '../config/app.config.js';
 import { authPerformanceTracker } from '../utils/AuthPerformanceTracker.js';
+
+// Toggles the Userbase mutual-verification feature ("Get My Code" / "Verify").
+// OFF: setupEventListeners() adds body.verification-disabled, and CSS hides
+// the verification UI (share-modal buttons + verify-onboarding text). The
+// handler below is then unreachable, so no code is ever fetched or shown.
+// IndividualSharingStrategy/ContactManager also pass requireVerified: false
+// to userbase.shareDatabase so sharing works without the handshake.
+// To turn it back ON: set enableUserVerification: true in FEATURE_FLAGS
+// (src/config/app.config.js) — the UI reappears and Userbase's requireVerified
+// enforcement is restored.
+const SHOW_VERIFICATION_MESSAGE = FEATURE_FLAGS.enableUserVerification;
 
 export class ContactUIController {
     constructor(eventBus, contactManager) {
@@ -865,12 +876,19 @@ export class ContactUIController {
         if (verifyUserBtn) {
             verifyUserBtn.addEventListener('click', this.handleVerifyUser.bind(this));
         }
-        
+
         // Get verification message button
         const getVerificationBtn = document.getElementById('get-verification-btn');
         if (getVerificationBtn) {
             getVerificationBtn.addEventListener('click', this.handleGetVerificationMessage.bind(this));
         }
+
+        // Verification feature flag (FEATURE_FLAGS.enableUserVerification):
+        // when off, one body class hides every verification affordance —
+        // the share-modal "Get My Code" button, the "Verify recipient first"
+        // step, and the verify-onboarding help text (see .verify-only rules
+        // in the styles). The handlers above are then unreachable.
+        document.body.classList.toggle('verification-disabled', !SHOW_VERIFICATION_MESSAGE);
         
         // Share type tabs
         const shareTypeTabs = document.querySelectorAll('.share-type-tab');
@@ -4248,7 +4266,7 @@ export class ContactUIController {
                 const safeMsg = this.escapeHtml(result.verificationMessage);
                 const message = `Your verification message: <code>${safeMsg}</code><br><small>Share this with others so they can verify you before sharing contacts.</small>`;
                 this.showVerificationStatus('success', message, { html: true });
-                
+
                 // Also copy to clipboard if possible
                 if (navigator.clipboard) {
                     navigator.clipboard.writeText(result.verificationMessage);

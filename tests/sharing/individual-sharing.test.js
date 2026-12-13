@@ -11,6 +11,7 @@
 import { describe, it, expect, beforeEach } from '@jest/globals';
 import { IndividualSharingStrategy } from '../../src/core/IndividualSharingStrategy.js';
 import { UserbaseSDKWrapper } from '../../src/core/UserbaseSDKWrapper.js';
+import { FEATURE_FLAGS } from '../../src/config/app.config.js';
 
 class FakeDatabase {
     constructor() {
@@ -86,7 +87,7 @@ class FakeDatabase {
     }
 
     async safeShareDatabase(params) {
-        this.calls.push(['safeShareDatabase', params.databaseName, params.username, params.readOnly, params.resharingAllowed]);
+        this.calls.push(['safeShareDatabase', params.databaseName, params.username, params.readOnly, params.resharingAllowed, params.requireVerified]);
     }
 
     async safeModifyDatabasePermissions(params) {
@@ -171,7 +172,18 @@ describe('IndividualSharingStrategy — recipient projection (SH-02)', () => {
         expect(stored.metadata.originalContactId).toBe('contact_abc123');
 
         const share = db.calls.find(c => c[0] === 'safeShareDatabase');
-        expect(share).toEqual(['safeShareDatabase', 'shared-contact-abc123-to-bob', 'bob', true, false]);
+        expect(share).toEqual(['safeShareDatabase', 'shared-contact-abc123-to-bob', 'bob', true, false, FEATURE_FLAGS.enableUserVerification]);
+    });
+
+    // Pins the FEATURE_FLAGS.enableUserVerification wiring: the flag must
+    // reach userbase.shareDatabase as requireVerified. If this literal is
+    // dropped from IndividualSharingStrategy, sharing breaks for unverified
+    // recipients (UserNotVerified) while the verification UI is hidden.
+    it('shareContactIndividually passes requireVerified from FEATURE_FLAGS.enableUserVerification', async () => {
+        await strategy.shareContactIndividually(ownerContact(), 'bob');
+
+        const share = db.calls.find(c => c[0] === 'safeShareDatabase');
+        expect(share[5]).toBe(FEATURE_FLAGS.enableUserVerification);
     });
 
     it('updateContactAcrossSharedDatabases propagates the projection, not the owner copy', async () => {

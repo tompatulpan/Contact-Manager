@@ -156,6 +156,17 @@ export const UI_CONFIG = {
 export const FEATURE_FLAGS = {
     // Core features
     enableContactSharing: true,
+
+    // Userbase mutual verification for sharing ("Get My Code" / "Verify").
+    // TODO: before production — set this back to true. Without verification,
+    // a username typo shares a live copy of your contact with a stranger.
+    // OFF: "Get My Code" no longer reveals the verification message and every
+    // shareDatabase call passes requireVerified: false, so sharing works
+    // without the verification handshake.
+    // ON: restores the original flow — users exchange verification messages
+    // and recipients must verify you before a share succeeds.
+    enableUserVerification: false,
+
     enableDistributionLists: true,
     enableQRCodeGeneration: true,
     enableVCardImportExport: true,
