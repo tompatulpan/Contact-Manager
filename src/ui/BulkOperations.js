@@ -84,7 +84,7 @@ export class BulkOperations {
             this.selectedContacts.delete(contactId);
         }
 
-        const card = document.querySelector(`.contact-card[data-contact-id="${contactId}"]`);
+        const card = document.querySelector(`.contact-card[data-contact-id="${CSS.escape(contactId)}"]`);
         if (card) {
             card.classList.toggle('selected', checked);
         }

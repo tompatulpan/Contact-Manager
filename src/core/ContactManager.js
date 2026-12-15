@@ -1943,6 +1943,12 @@ export class ContactManager {
                     console.error('❌ CRITICAL: Shared contact missing contactId:', contact);
                     return; // Skip this contact if it's missing contactId
                 }
+
+                // IDs come from the sharer (untrusted): reject anything that is not a plain identifier
+                if (!/^[A-Za-z0-9._:@{}~+=-]{1,256}$/.test(String(originalContactId))) {
+                    console.warn(`⚠️ Skipping shared contact with invalid contactId from ${sharedBy}`);
+                    return;
+                }
                 
                 // Create unique ID for shared contacts to avoid conflicts
                 const sharedContactId = `shared_${sharedBy}_${originalContactId}`;

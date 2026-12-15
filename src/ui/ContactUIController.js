@@ -2453,30 +2453,30 @@ export class ContactUIController {
                 </div>
                 <div class="contact-detail-actions">
                     ${contact.metadata.isArchived ? `
-                        <button class="btn-icon restore-contact" data-contact-id="${contact.contactId}" title="Restore from archive">
+                        <button class="btn-icon restore-contact" data-contact-id="${this.escapeHtml(contact.contactId)}" title="Restore from archive">
                             <i class="fas fa-undo"></i>
                         </button>
                     ` : `
                         ${contact.metadata.isOwned ? `
-                            <button class="btn-icon edit-contact" data-contact-id="${contact.contactId}" title="Edit contact">
+                            <button class="btn-icon edit-contact" data-contact-id="${this.escapeHtml(contact.contactId)}" title="Edit contact">
                                 <i class="fas fa-pen"></i>
                             </button>
-                            <button class="btn-icon share-contact" data-contact-id="${contact.contactId}" title="Share contact">
+                            <button class="btn-icon share-contact" data-contact-id="${this.escapeHtml(contact.contactId)}" title="Share contact">
                                 <i class="fas fa-share-alt"></i>
                             </button>
-                            <button class="btn-icon archive-contact" data-contact-id="${contact.contactId}" title="Archive contact">
+                            <button class="btn-icon archive-contact" data-contact-id="${this.escapeHtml(contact.contactId)}" title="Archive contact">
                                 <i class="fas fa-archive"></i>
                             </button>
-                            <button class="btn-icon delete-contact" data-contact-id="${contact.contactId}" title="Delete contact">
+                            <button class="btn-icon delete-contact" data-contact-id="${this.escapeHtml(contact.contactId)}" title="Delete contact">
                                 <i class="fas fa-trash"></i>
                             </button>
                         ` : `
-                            <button class="btn-icon archive-contact" data-contact-id="${contact.contactId}" title="Archive shared contact">
+                            <button class="btn-icon archive-contact" data-contact-id="${this.escapeHtml(contact.contactId)}" title="Archive shared contact">
                                 <i class="fas fa-archive"></i>
                             </button>
                         `}
                     `}
-                    <button class="btn-icon export-contact" data-contact-id="${contact.contactId}" title="Export contact">
+                    <button class="btn-icon export-contact" data-contact-id="${this.escapeHtml(contact.contactId)}" title="Export contact">
                         <i class="fas fa-download"></i>
                     </button>
                 </div>
@@ -2788,7 +2788,7 @@ export class ContactUIController {
             
             // Return <img> tag with data URL (iOS recognizes this for tap-and-hold)
             return `<img src="${dataUrl}" 
-                        alt="QR code for contact: ${contact.cardName || 'Unknown'}" 
+                        alt="QR code for contact: ${this.escapeHtml(contact.cardName || 'Unknown')}" 
                         title="Tap and hold to scan on iOS, or scan with camera"
                         class="qr-code-image"
                         style="max-width: 100%; height: auto; display: block;">`;
@@ -2853,7 +2853,7 @@ export class ContactUIController {
                         <span class="shared-username">${this.escapeHtml(username)}</span>
                         <span class="shared-permission">${permissionText}</span>
                         <button class="btn-revoke" 
-                                data-contact-id="${contact.contactId}" 
+                                data-contact-id="${this.escapeHtml(contact.contactId)}" 
                                 data-username="${this.escapeHtml(username)}"
                                 title="Revoke access from ${this.escapeHtml(username)}">
                             <i class="fas fa-times"></i> Revoke
