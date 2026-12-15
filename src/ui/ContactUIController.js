@@ -2534,7 +2534,7 @@ export class ContactUIController {
                                 ${address.country ? `<div class="address-line">${ContactUIHelpers.escapeHtml(address.country)}</div>` : ''}
                             </div>
                             <div class="address-meta">
-                                <span class="field-type">${address.type || 'other'}</span>
+                                <span class="field-type">${ContactUIHelpers.escapeHtml(address.type || 'other')}</span>
                                 ${address.primary ? '<span class="field-primary">Primary</span>' : ''}
                             </div>
                         </div>
@@ -2640,7 +2640,7 @@ export class ContactUIController {
                                 ${address.country ? `<div class="address-line">${ContactUIHelpers.escapeHtml(address.country)}</div>` : ''}
                             </div>
                             <div class="address-meta">
-                                <span class="field-type">${address.type || 'other'}</span>
+                                <span class="field-type">${ContactUIHelpers.escapeHtml(address.type || 'other')}</span>
                                 ${address.primary ? '<span class="field-primary">Primary</span>' : ''}
                             </div>
                         </div>
