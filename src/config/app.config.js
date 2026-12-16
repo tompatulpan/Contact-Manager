@@ -20,14 +20,12 @@ export const APP_CONFIG = {
     // Browser → Cloudflare Worker (CORS proxy, iCloud hosts only) → contacts.icloud.com
     iCloud: {
         baseUrl: 'https://contacts.icloud.com',
-        proxyUrl: 'https://carddav-proxy.data4-9de.workers.dev',
-        // Worker authentication token (required for all proxy requests)
-        // NOT A SECRET: this is visible in the public JS bundle and in git history.
-        // It only filters token-less scrapers. Real controls: HTTPS + SSRF allowlist
-        // + origin allowlist + Cloudflare rate limiting on the Worker route.
-        // Must match the WORKER_TOKEN env var of the deployed Worker.
-        // Rotated 2026-10-07 (previous value was exposed in git history since Nov 2025).
-        workerToken: '6UwR4KT2bnOdopjuE2dEh8W6SjpqZ5DOAVzEzuFiNAA='
+        // The Worker has no caller token: a secret in a public bundle protects nothing.
+        // Controls live in the Worker: exact origin allowlist, iCloud-only https
+        // targets, per-IP/per-account rate limits.
+        // TODO(security, option A): add Turnstile site key here and have the Worker
+        // issue short-lived signed tokens (see cloudflare-worker/carddav-proxy.js).
+        proxyUrl: 'https://carddav-proxy.data4-9de.workers.dev'
     }
 };
 

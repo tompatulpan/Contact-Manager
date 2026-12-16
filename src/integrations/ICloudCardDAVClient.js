@@ -40,15 +40,10 @@ export class ICloudCardDAVClient {
 
     /**
      * Fetch wrapper for all proxied requests.
-     * Adds X-Worker-Token header for authentication with Cloudflare Worker.
+     * TODO(security, option A): attach a short-lived Turnstile-issued token here
+     * once the Worker requires one (see cloudflare-worker/carddav-proxy.js).
      */
     async proxyFetch(url, options = {}) {
-        // Add worker authentication token to all proxy requests
-        const workerToken = APP_CONFIG?.iCloud?.workerToken;
-        if (workerToken && url.includes('carddav-proxy')) {
-            options.headers = options.headers || {};
-            options.headers['X-Worker-Token'] = workerToken;
-        }
         return fetch(url, options);
     }
 
