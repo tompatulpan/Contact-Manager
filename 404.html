@@ -437,7 +437,7 @@
                     <h3 class="help-section-title"><i class="fas fa-share-alt"></i> Ways to share a card</h3>
                     <ul class="help-list">
                         <li><i class="fas fa-user-plus"></i><span><strong>Share Profile</strong> &ndash; a personal link that contains your <em>username</em>, not your contact details. People open it to sign up and connect with you.</span></li>
-                        <li><i class="fas fa-user-check"></i><span><strong>Share a contact</strong> &ndash; open a contact and share it with other Kontakt users by username. For safety, verify first: ask the person for their verification message (they generate it with <strong>Get My Code</strong> in their app), paste it and press <strong>Verify</strong>. This proves the username really belongs to them &ndash; a typo can&rsquo;t leak your contact to a stranger.</span></li>
+                        <li><i class="fas fa-user-check"></i><span><strong>Share a contact</strong> &ndash; open a contact and share it with other Kontakt users by username.<span class="verify-only"> For safety, verify first: ask the person for their verification message (they generate it with <strong>Get My Code</strong> in their app), paste it and press <strong>Verify</strong>. This proves the username really belongs to them &ndash; a typo can&rsquo;t leak your contact to a stranger.</span></span></li>
                         <li><i class="fas fa-users"></i><span><strong>Sharing Lists</strong> &ndash; bundle usernames into a list (sidebar) and share a contact with the whole group in one step.</span></li>
                         <li><i class="fas fa-qrcode"></i><span><strong>QR code</strong> &ndash; every contact shows a QR code in its detail view; scanning it with a phone camera adds the card straight to that phone&rsquo;s contacts.</span></li>
                         <li><i class="fas fa-ban"></i><span><strong>Revoke</strong> &ndash; every share can be revoked at any time; the contact then disappears from the other person&rsquo;s app.</span></li>
@@ -454,7 +454,7 @@
                     <ul class="help-list">
                         <li><i class="fas fa-key"></i><span><strong>The password is the key.</strong> Whoever has your username and password can read your contacts. There is no password reset &ndash; by design.</span></li>
                         <li><i class="fas fa-desktop"></i><span><strong>On a public computer:</strong> leave &ldquo;Keep me signed in&rdquo; unchecked and sign out when you are done.</span></li>
-                        <li><i class="fas fa-share-nodes"></i><span><strong>Nothing is shared by default.</strong> A contact only leaves your account when you explicitly share it, and the verification step keeps you from sharing with the wrong person.</span></li>
+                        <li><i class="fas fa-share-nodes"></i><span><strong>Nothing is shared by default.</strong> A contact only leaves your account when you explicitly share it<span class="verify-only">, and the verification step keeps you from sharing with the wrong person</span>.</span></li>
                         <li><i class="fab fa-apple"></i><span><strong>iCloud Sync</strong> mirrors contacts with your iCloud address book (CardDAV). It runs through a small proxy server that Kontakt needs because iCloud does not allow direct browser access; your iCloud app-specific password is stored on this device, optionally protected by a master password.</span></li>
                     </ul>
 
