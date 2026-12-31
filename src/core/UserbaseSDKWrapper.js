@@ -797,10 +797,8 @@ export class UserbaseSDKWrapper {
                 this.eventBus.emit('auth:required', { context });
                 break;
             case 'UserNotVerified':
-                // requireVerified defaults to true — the recipient must have
-                // verified their account before anything can be shared with
-                // them. IndividualSharingStrategy rewrites the user-facing
-                // message with the recipient's name before we get here.
+                // Sharing requires that the current user has verified the recipient.
+                // IndividualSharingStrategy rewrites the user-facing message.
                 console.error(`❌ Recipient not verified (${context})`);
                 break;
             case 'UserNotFound':

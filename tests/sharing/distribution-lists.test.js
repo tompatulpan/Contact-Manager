@@ -190,3 +190,42 @@ describe('ContactManager distribution lists', () => {
         expect(failedResult.error).toMatch(/sharing list could not be updated/);
     });
 });
+
+describe('ContactManager re-sharing an existing share', () => {
+    it.each(['UserNotVerified', 'UserMustBeReverified', 'ServiceUnavailable'])(
+        'keeps the shared database when Userbase answers %s',
+        async (errorName) => {
+            const database = new FakeDatabase();
+            database.safeShareDatabase = jest.fn(async () => {
+                const error = new Error(errorName);
+                error.name = errorName;
+                throw error;
+            });
+            database.safeInsertItem = jest.fn();
+            database.isTransientError = error => error.name === 'ServiceUnavailable';
+            const deleteDatabase = jest.fn();
+            global.userbase = {
+                openDatabase: async ({ changeHandler }) => changeHandler([{ itemId: 'contact-1' }]),
+                deleteDatabase
+            };
+            global.window = { userbase: global.userbase };
+            const manager = createManager(database);
+            manager.contacts.set('contact-1', {
+                contactId: 'contact-1',
+                itemId: 'contact-1',
+                metadata: { isOwned: true, sharing: { sharedWithUsers: ['alice'] } }
+            });
+
+            try {
+                const result = await manager.shareContact('contact-1', 'alice');
+
+                expect(result.success).toBe(false);
+                expect(deleteDatabase).not.toHaveBeenCalled();
+                expect(database.updateContact).not.toHaveBeenCalled();
+            } finally {
+                delete global.userbase;
+                delete global.window;
+            }
+        }
+    );
+});

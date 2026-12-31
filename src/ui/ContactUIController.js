@@ -11,15 +11,10 @@ import { BulkOperations } from './BulkOperations.js';
 import { USERBASE_CONFIG, AUTH_CONFIG, PERFORMANCE_CONFIG, FEATURE_FLAGS } from '../config/app.config.js';
 import { authPerformanceTracker } from '../utils/AuthPerformanceTracker.js';
 
-// Toggles the Userbase mutual-verification feature ("Get My Code" / "Verify").
-// OFF: setupEventListeners() adds body.verification-disabled, and CSS hides
-// the verification UI (share-modal buttons + verify-onboarding text). The
-// handler below is then unreachable, so no code is ever fetched or shown.
-// IndividualSharingStrategy/ContactManager also pass requireVerified: false
-// to userbase.shareDatabase so sharing works without the handshake.
-// To turn it back ON: set enableUserVerification: true in FEATURE_FLAGS
-// (src/config/app.config.js) — the UI reappears and Userbase's requireVerified
-// enforcement is restored.
+// Toggles the Userbase verification feature ("Get My Code" / "Verify").
+// ON: a share succeeds only after the sender has verified the recipient.
+// OFF: setupEventListeners() adds body.verification-disabled, CSS hides the
+// verification UI, and shareDatabase is called with requireVerified: false.
 const SHOW_VERIFICATION_MESSAGE = FEATURE_FLAGS.enableUserVerification;
 
 export class ContactUIController {
@@ -2492,6 +2487,7 @@ export class ContactUIController {
         
         // Add event listeners for detail actions
         this.setupContactDetailListeners(container, contact.contactId);
+        this.markUnverifiedRecipients(container, contact.contactId);
         
         
         // Emit event for mobile navigation AFTER content is rendered
@@ -2848,7 +2844,7 @@ export class ContactUIController {
                 'Unknown date';
             
             return `
-                <div class="shared-user-item">
+                <div class="shared-user-item" data-username="${this.escapeHtml(username)}">
                     <div class="shared-user-main">
                         <span class="shared-username">${this.escapeHtml(username)}</span>
                         <span class="shared-permission">${permissionText}</span>
@@ -2860,6 +2856,10 @@ export class ContactUIController {
                         </button>
                     </div>
                     <div class="shared-date">Shared: ${sharedDate}</div>
+                    <div class="shared-unverified" hidden>
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <strong>Not verified.</strong> Verify their code in Share, or revoke if this is the wrong person.
+                        If you already verified them, this clears once they have opened Kontakt since you shared.
                     </div>
                 </div>
             `;
@@ -2880,6 +2880,29 @@ export class ContactUIController {
                 </div>
             </div>
         `;
+    }
+
+    /**
+     * Reveal the "Not verified" warning on recipients Userbase reports as unverified
+     */
+    async markUnverifiedRecipients(container, contactId) {
+        if (!FEATURE_FLAGS.enableUserVerification) return;
+
+        // Captured before awaiting: if another contact renders meanwhile,
+        // these nodes are detached and updating them has no effect
+        const items = container.querySelectorAll('.shared-user-item');
+        if (items.length === 0) return;
+
+        try {
+            const unverified = await this.contactManager.getUnverifiedRecipients(contactId);
+            items.forEach(item => {
+                if (unverified.includes(item.dataset.username)) {
+                    item.querySelector('.shared-unverified').hidden = false;
+                }
+            });
+        } catch (error) {
+            console.warn('⚠️ Could not check recipient verification:', error.message);
+        }
     }
 
     /**
@@ -4698,10 +4721,6 @@ export class ContactUIController {
         // Handle message-based error detection (for cases where error.name isn't set)
         if (errorMessage.toLowerCase().includes('user not found')) {
             return `❌ User &quot;${safeUsername}&quot; does not exist. Please check the username spelling and ensure the user has an account.`;
-        }
-        
-        if (errorMessage.toLowerCase().includes('usernotverified') || errorMessage.toLowerCase().includes('unverified user')) {
-            return `❌ User &quot;${safeUsername}&quot; needs to verify their account before you can share contacts with them.`;
         }
         
         if (errorMessage.toLowerCase().includes('sharing not allowed') || errorMessage.toLowerCase().includes('permission denied')) {

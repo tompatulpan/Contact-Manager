@@ -424,7 +424,7 @@
                     </div>
 
                     <h3 class="help-section-title"><i class="fas fa-gears"></i> How the app works</h3>
-                    <p class="help-paragraph">Kontakt stores your contacts on Userbase, an end-to-end encrypted database. Encryption and decryption happen in your browser; the key is derived from your password. Sign in on another device and your contacts sync automatically and in real time &ndash; still encrypted, with no readable copy anywhere in between.</p>
+                    <p class="help-paragraph">Kontakt stores your contacts on Userbase, an end-to-end encrypted database. Encryption and decryption happen in your browser; the key is derived from your password. Sign in on another device and your contacts sync automatically and in real time &ndash; still encrypted, with no readable copy anywhere in between. The exception is the optional iCloud Sync, described below.</p>
 
                     <h3 class="help-section-title"><i class="fas fa-play"></i> Get started</h3>
                     <ul class="help-list">
@@ -455,7 +455,7 @@
                         <li><i class="fas fa-key"></i><span><strong>The password is the key.</strong> Whoever has your username and password can read your contacts. There is no password reset &ndash; by design.</span></li>
                         <li><i class="fas fa-desktop"></i><span><strong>On a public computer:</strong> leave &ldquo;Keep me signed in&rdquo; unchecked and sign out when you are done.</span></li>
                         <li><i class="fas fa-share-nodes"></i><span><strong>Nothing is shared by default.</strong> A contact only leaves your account when you explicitly share it<span class="verify-only">, and the verification step keeps you from sharing with the wrong person</span>.</span></li>
-                        <li><i class="fab fa-apple"></i><span><strong>iCloud Sync</strong> mirrors contacts with your iCloud address book (CardDAV). It runs through a small proxy server that Kontakt needs because iCloud does not allow direct browser access; your iCloud app-specific password is stored on this device, optionally protected by a master password.</span></li>
+                        <li><i class="fab fa-apple"></i><span><strong>iCloud Sync</strong> mirrors contacts with your iCloud address book (CardDAV). It runs through a small proxy server that Kontakt needs because iCloud does not allow direct browser access; your iCloud app-specific password is stored on this device, optionally protected by a master password. <strong>iCloud Sync is not end-to-end encrypted:</strong> the proxy can read your password and synced contacts (including ones shared with you) while they pass through, and Apple can read the copies in iCloud.</span></li>
                     </ul>
 
                     <h3 class="help-section-title"><i class="fas fa-microchip"></i> The technology &ndash; Userbase</h3>
@@ -780,7 +780,7 @@
                             <details id="share-verify-details" class="share-verify-details">
                                 <summary>
                                     <i class="fas fa-shield-check"></i>
-                                    <span>Verify recipient first <small>(optional, recommended)</small></span>
+                                    <span>Verify recipient first <small>(needed once per person)</small></span>
                                     <i class="fas fa-chevron-down details-chevron"></i>
                                 </summary>
                                 <div class="form-group">
@@ -1193,6 +1193,14 @@
                     <strong>🍎 Two-way sync with your iCloud contacts</strong><br>
                     Requests go through a Cloudflare CORS proxy: <code>https://carddav-proxy.data4-9de.workers.dev</code><br>
                     <small>Use an app-specific password from appleid.apple.com — your Apple ID password will not work.</small>
+                </div>
+
+                <div class="icloud-consent">
+                    <p><strong>iCloud sync is not end-to-end encrypted.</strong> While you sync, the Cloudflare proxy can read your app-specific password and every contact that passes through, including contacts others have shared with you. Apple can also read the copies stored in iCloud.</p>
+                    <label for="icloud-proxy-consent">
+                        <input type="checkbox" id="icloud-proxy-consent">
+                        I understand and want to use iCloud sync
+                    </label>
                 </div>
 
                 <div class="form-section">

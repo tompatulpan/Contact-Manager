@@ -821,6 +821,13 @@
         flex-shrink: 0;
     }
 
+    .shared-unverified {
+        font-size: 0.75rem;
+        color: var(--text-primary);
+        border-left: 3px solid var(--warning-color, #d97706);
+        padding-left: var(--space-2);
+    }
+
     .shared-date {
         font-size: 0.75rem;
         color: var(--text-secondary);

@@ -37,6 +37,7 @@
  */
 import { ContactIdentifier } from '../utils/ContactIdentifier.js';
 import { FEATURE_FLAGS } from '../config/app.config.js';
+import { describeVerificationError } from './IndividualSharingStrategy.js';
 
 export class ContactManager {
     constructor(eventBus, database, vCardStandard, validator) {
@@ -2880,12 +2881,14 @@ export class ContactManager {
                                 username: username.trim(),
                                 readOnly: true,
                                 resharingAllowed: false,
-                                // requireVerified follows the enableUserVerification feature flag
-                                // (Userbase defaults to true — recipients must verify you first).
+                                // Only share with a user we have verified, unless the flag is off
                                 requireVerified: FEATURE_FLAGS.enableUserVerification
                             }, 'shareContact:verify-access');
                             console.log('✅ User access verified/granted');
                         } catch (shareError) {
+                            const refusal = this.shareRefusalResult(shareError, username);
+                            if (refusal) return refusal;
+
                             // User doesn't have access - account was recreated
                             console.error('⚠️ User cannot access database:', shareError.message);
                             console.log('🔄 ACCOUNT RECREATION DETECTED - forcing fresh share...');
@@ -2944,12 +2947,14 @@ export class ContactManager {
                                 username: username.trim(),
                                 readOnly: true,
                                 resharingAllowed: false,
-                                // requireVerified follows the enableUserVerification feature flag
-                                // (Userbase defaults to true — recipients must verify you first).
+                                // Only share with a user we have verified, unless the flag is off
                                 requireVerified: FEATURE_FLAGS.enableUserVerification
                             }, 'shareContact:grant-access');
                             console.log('✅ Database access granted to user:', username);
                         } catch (shareError) {
+                            const refusal = this.shareRefusalResult(shareError, username);
+                            if (refusal) return refusal;
+
                             // User account was recreated - old database is tied to old user ID
                             // Need to delete old database and create fresh share
                             console.error('⚠️ Cannot grant access to existing database:', shareError.message);
@@ -3411,6 +3416,44 @@ export class ContactManager {
             console.error('❌ Error during sharing cleanup:', error);
             return { success: false, error: error.message };
         }
+    }
+
+    /**
+     * Result for a share that failed for a reason that says nothing about the
+     * recipient's account (not verified, or a transient outage). Callers must
+     * return it rather than delete and recreate the shared database.
+     * @returns {Object|null} Failed share result, or null for other errors
+     */
+    shareRefusalResult(error, username) {
+        const verificationError = describeVerificationError(error, username);
+        if (verificationError) {
+            return { success: false, error: verificationError };
+        }
+        if (this.database.isTransientError(error)) {
+            return { success: false, error: error.message };
+        }
+        return null;
+    }
+
+    /**
+     * Recipients of this contact whom the current user has not verified, as
+     * reported by Userbase. Includes shares made while verification was off.
+     * @param {string} contactId - Owned contact
+     * @returns {Promise<string[]>} Usernames
+     */
+    async getUnverifiedRecipients(contactId) {
+        const usernames = this.contacts.get(contactId)?.metadata?.sharing?.sharedWithUsers || [];
+        if (usernames.length === 0) return [];
+
+        const { databases } = await window.userbase.getDatabases();
+        const cleanContactId = this.sanitizeContactId(contactId);
+
+        return usernames.filter(username => {
+            const dbName = `shared-contact-${cleanContactId}-to-${username.trim()}`;
+            const database = databases.find(db => db.isOwner && db.databaseName === dbName);
+            const recipient = database?.users?.find(user => user.username === username.trim());
+            return !!recipient && recipient.verified !== true;
+        });
     }
 
     /**

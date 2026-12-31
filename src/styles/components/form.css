@@ -334,6 +334,23 @@
         line-height: 1.5;
     }
 
+    .icloud-consent {
+        border: 1px solid var(--border-color);
+        border-left: 4px solid var(--warning-color, #d97706);
+        border-radius: var(--radius-md);
+        padding: 0.75rem 0.9rem;
+        margin-bottom: 0.75rem;
+        font-size: 0.875rem;
+    }
+
+    .icloud-consent label {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        margin-top: var(--space-2);
+        cursor: pointer;
+    }
+
     /* ========== EXPORT PREVIEW ========== */
     .export-preview {
         background: var(--bg-secondary);

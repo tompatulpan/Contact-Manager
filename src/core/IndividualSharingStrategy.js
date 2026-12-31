@@ -5,6 +5,21 @@
  */
 import { FEATURE_FLAGS } from '../config/app.config.js';
 
+/**
+ * User-facing instruction for a share refused because the recipient is not
+ * verified by the current user, or null for any other error.
+ */
+export function describeVerificationError(error, username) {
+    const howTo = `ask them for their code (Get My Code in their app), paste it under "Verify recipient first" in the Share window, press Verify, then share again.`;
+    if (error?.name === 'UserNotVerified') {
+        return `You have not verified ${username}. To share, ${howTo} If you verified them before, their account key has changed: confirm with them that this is expected.`;
+    }
+    if (error?.name === 'UserMustBeReverified') {
+        return `You verified ${username}'s key under a different username, so verify them again: ${howTo}`;
+    }
+    return null;
+}
+
 export class IndividualSharingStrategy {
     constructor(database) {
         this.database = database;
@@ -62,7 +77,7 @@ export class IndividualSharingStrategy {
      */
     async shareContactIndividually(contact, username) {
         const startTime = Date.now();
-        let databaseOpened = false; // 🔧 Track database opening state
+        let itemInserted = false; // Cleanup may only remove a copy this call created
         let sharedDbName = null; // 🔧 Store the actual database name for cleanup
         
         try {
@@ -101,8 +116,6 @@ export class IndividualSharingStrategy {
             // Create and open the individual database
             await this.database.openDatabase(sharedDbName, () => {
             });
-            
-            databaseOpened = true; // 🔧 Mark database as successfully opened
 
             let sharedContact = this.buildRecipientContact(contact, username.trim(), {
                 sharedAt: new Date().toISOString(),
@@ -121,6 +134,7 @@ export class IndividualSharingStrategy {
                     item: sharedContact,
                     itemId: contact.contactId
                 }, 'shareContactIndividually');
+                itemInserted = true;
             } catch (insertError) {
                 if (insertError.name === 'ItemAlreadyExists') {
                     await this.database.safeUpdateItem({
@@ -139,11 +153,7 @@ export class IndividualSharingStrategy {
                 username: username.trim(),
                 readOnly: true,
                 resharingAllowed: false,
-                // requireVerified follows the enableUserVerification feature flag.
-                // Userbase defaults to true (recipients must verify you first);
-                // when verification is disabled we pass false so sharing works
-                // without the handshake. Set enableUserVerification: true in
-                // FEATURE_FLAGS to restore the enforced verification.
+                // When true, the SDK only shares if we have verified this user
                 requireVerified: FEATURE_FLAGS.enableUserVerification
             }, 'shareContactIndividually');
 
@@ -169,16 +179,15 @@ export class IndividualSharingStrategy {
             const duration = Date.now() - startTime;
             console.error(`❌ Individual sharing failed for ${username}:`, error);
 
-            // requireVerified defaults to true: sharing fails until the
-            // recipient has verified their account. Surface that as a clear
-            // instruction instead of the SDK's raw message.
-            if (error.name === 'UserNotVerified') {
-                error.message = `${username.trim()} has not verified their account yet. Ask them to sign in and verify their account, then share again.`;
+            // Surface verification refusals as an instruction, not the SDK's raw message
+            const verificationError = describeVerificationError(error, username.trim());
+            if (verificationError) {
+                error.message = verificationError;
             }
 
-            // 🔧 CRITICAL FIX: Clean up database if sharing failed
-            // Only attempt cleanup if we successfully opened the database AND have the database name
-            if (databaseOpened && sharedDbName) {
+            // Remove the copy if sharing failed. An item that already existed stays:
+            // someone may already have access to it.
+            if (itemInserted) {
                 try {
                     
                     // Try to delete the contact from the database if it was inserted

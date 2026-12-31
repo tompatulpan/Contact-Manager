@@ -32,7 +32,8 @@ A secure, modular contact management system with:
 - Import contacts (vCard 3.0/4.0), export as vCard 3.0
 - QR code generation - Scan to easily import contacts
 - Real-time updates and cross-device sync
-- **iCloud Sync** - Bidirectional CardDAV sync with Apple iCloud via a Cloudflare proxy Worker
+- **iCloud Sync** - Bidirectional CardDAV sync with Apple iCloud via a Cloudflare proxy Worker (not end-to-end encrypted)
+- Recipient verification: you verify a user's code once before you can share with them; recipients you haven't verified are flagged
 - Password policy enforced at sign-up (min. 12 characters, letters + numbers, confirmed twice)
 - Session management: "Keep me signed in" (30 days) or session-only login
 
@@ -41,6 +42,8 @@ A secure, modular contact management system with:
 ## 🔗 iCloud Sync
 
 Currently, the only external sync target is Apple iCloud (generic CardDAV servers are on the roadmap). Because iCloud's CardDAV endpoint does not send CORS headers, requests go through a small Cloudflare Worker (`cloudflare-worker/`) that only forwards to `contacts.icloud.com` / `caldav.icloud.com`, checks the request origin, and forwards conditional (ETag) headers so edits are never silently overwritten.
+
+**Privacy:** iCloud sync is not end-to-end encrypted. The Worker can read your app-specific password and every synced contact (including ones shared with you) while they pass through, and Apple can read the copies in iCloud. The app asks for consent before it connects.
 
 ```
 ┌─────────────────────┐   HTTPS    ┌─────────────────────┐  CardDAV  ┌──────────────────┐

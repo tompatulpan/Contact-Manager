@@ -176,14 +176,36 @@ describe('IndividualSharingStrategy — recipient projection (SH-02)', () => {
     });
 
     // Pins the FEATURE_FLAGS.enableUserVerification wiring: the flag must
-    // reach userbase.shareDatabase as requireVerified. If this literal is
-    // dropped from IndividualSharingStrategy, sharing breaks for unverified
-    // recipients (UserNotVerified) while the verification UI is hidden.
+    // reach userbase.shareDatabase as requireVerified.
     it('shareContactIndividually passes requireVerified from FEATURE_FLAGS.enableUserVerification', async () => {
         await strategy.shareContactIndividually(ownerContact(), 'bob');
 
         const share = db.calls.find(c => c[0] === 'safeShareDatabase');
         expect(share[5]).toBe(FEATURE_FLAGS.enableUserVerification);
+    });
+
+    it('a refused share removes the copy it created but not one that already existed', async () => {
+        const refuse = async () => {
+            const err = new Error('User not verified.');
+            err.name = 'UserNotVerified';
+            throw err;
+        };
+        db.safeShareDatabase = refuse;
+
+        const fresh = await strategy.shareContactIndividually(ownerContact(), 'bob');
+        expect(fresh.success).toBe(false);
+        expect(fresh.error).toMatch(/You have not verified bob/);
+        expect(db.databases.get('shared-contact-abc123-to-bob')).toHaveLength(0);
+
+        db.databases.set('shared-contact-abc123-to-bob', [{ itemId: 'contact_abc123' }]);
+        db.safeInsertItem = async () => {
+            const err = new Error('Item already exists');
+            err.name = 'ItemAlreadyExists';
+            throw err;
+        };
+
+        await strategy.shareContactIndividually(ownerContact(), 'bob');
+        expect(db.databases.get('shared-contact-abc123-to-bob')).toHaveLength(1);
     });
 
     it('updateContactAcrossSharedDatabases propagates the projection, not the owner copy', async () => {

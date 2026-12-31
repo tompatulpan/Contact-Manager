@@ -5,6 +5,9 @@
 
 import { CredentialStorageUI } from './CredentialStorageUI.js';
 
+// Set once the user accepts that the sync proxy can read what passes through it
+const PROXY_CONSENT_KEY = 'icloud_proxy_consent';
+
 export class ICloudTestController {
     constructor(eventBus, contactManager, iCloudSyncService = null, ICloudCardDAVClient = null) {
         this.eventBus = eventBus;
@@ -44,6 +47,9 @@ export class ICloudTestController {
         if (closeBtn) {
             closeBtn.addEventListener('click', () => this.closeModal());
         }
+
+        // Restore the consent choice before anything can connect
+        this.initializeProxyConsent();
 
         // Test buttons
         document.getElementById('icloud-connect-btn')?.addEventListener('click', () => this.testConnect());
@@ -86,12 +92,59 @@ export class ICloudTestController {
         }
     }
 
+    initializeProxyConsent() {
+        const checkbox = document.getElementById('icloud-proxy-consent');
+        if (!checkbox) return;
+
+        try {
+            checkbox.checked = localStorage.getItem(PROXY_CONSENT_KEY) === 'true';
+        } catch (e) { /* storage unavailable (private browsing) */ }
+
+        checkbox.addEventListener('change', () => this.setProxyConsent(checkbox.checked));
+    }
+
+    hasProxyConsent() {
+        return document.getElementById('icloud-proxy-consent')?.checked === true;
+    }
+
+    setProxyConsent(granted) {
+        try {
+            if (granted) {
+                localStorage.setItem(PROXY_CONSENT_KEY, 'true');
+            } else {
+                localStorage.removeItem(PROXY_CONSENT_KEY);
+            }
+        } catch (e) { /* storage unavailable (private browsing) */ }
+
+        if (granted) {
+            this.attemptAutoResume().catch(err => console.warn('Auto-resume error:', err));
+            return;
+        }
+
+        // Withdrawn: nothing may reach the proxy from here on
+        if (this.iCloudSyncService) {
+            this.stopAutoSync();
+            this.iCloudSyncService.disconnect();
+        }
+        this.iCloudClient = null;
+        for (const id of ['icloud-fetch-btn', 'icloud-push-btn', 'icloud-import-btn', 'icloud-start-autosync-btn']) {
+            const button = document.getElementById(id);
+            if (button) button.disabled = true;
+        }
+    }
+
     /**
      * Get credentials from the modal inputs, falling back to securely
      * stored credentials (profile 'icloud') so sync/auto-sync can resume
      * after a page reload without retyping the app-specific password.
+     * Returns null without proxy consent, so no caller can connect.
      */
     async getCredentials() {
+        if (!this.hasProxyConsent()) {
+            this.log('❌ Read the notice above and tick "I understand" before connecting', 'error');
+            return null;
+        }
+
         const emailField = document.getElementById('icloud-email');
         const passwordField = document.getElementById('icloud-password');
         
@@ -498,6 +551,22 @@ END:VCARD\r
     }
 
     /**
+     * Tell users who had auto-sync on why it is no longer running. Waits for
+     * sign-in, when the toast handlers are listening.
+     */
+    notifySyncPausedAfterLogin() {
+        let notified = false;
+        this.eventBus.on('database:authenticated', () => {
+            if (notified) return;
+            notified = true;
+            this.eventBus.emit('ui:showToast', {
+                message: 'iCloud sync is paused. Open iCloud Sync and accept the privacy notice to resume.',
+                type: 'error'
+            });
+        });
+    }
+
+    /**
      * After a page reload the iCloud connection and timers are gone (they
      * live in memory). If the user stored credentials AND had auto-sync
      * running, quietly reconnect and resume — no clicks needed (IS-14).
@@ -506,6 +575,11 @@ END:VCARD\r
         try {
             const enabled = localStorage.getItem('icloud_autosync_enabled') === 'true';
             if (!enabled || !this.iCloudSyncService) return;
+
+            if (!this.hasProxyConsent()) {
+                this.notifySyncPausedAfterLogin();
+                return;
+            }
 
             const stored = await this.credentialUI.getStoredCredentials('icloud');
             if (!stored?.success || !stored.credentials) {
